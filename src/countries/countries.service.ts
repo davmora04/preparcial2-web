@@ -39,13 +39,13 @@ export class CountriesService {
   async remove(code: string): Promise<void> {
     const upperCode = code.toUpperCase();
     
-    // Verificar si el país existe
+    // Verificar si existe el país
     const country = await this.countryRepo.findOneBy({ code: upperCode });
     if (!country) {
       throw new NotFoundException(`Country ${code} not found in cache`);
     }
 
-    // Verificar si hay planes de viaje asociados
+    // Verificar si tiene planes de viaje asociados
     const plansCount = await this.travelPlanRepo.count({
       where: { countryCode: upperCode }
     });
@@ -56,7 +56,7 @@ export class CountriesService {
       );
     }
 
-    // Eliminar el país
+    // Si pasa las validaciones, eliminar
     await this.countryRepo.remove(country);
   }
 

@@ -1,14 +1,163 @@
 # API REST - Planificación de Viajes
 
-## Descripción
+**Estudiante:** David Mora  
+**Materia:** Desarrollo Web  
+**Proyecto:** Preparcial (30%) + Parcial (70%)  
+**Fecha:** Noviembre 2025
 
-Sistema modular NestJS para gestión de países y planes de viaje, con integración a RestCountries API y sistema de caché local SQLite.
+---
 
-**Módulos:**
-- **CountriesModule**: Gestión de países con caché local (optimización de consultas)
+## Descripción General del Proyecto
+
+Sistema modular NestJS para gestión de países y planes de viaje, con integración a RestCountries API y sistema de caché local SQLite. El proyecto se desarrolló en dos fases: Preparcial (30%) implementando funcionalidad básica de consulta y CRUD, y Parcial (70%) extendiendo con eliminación protegida y logging de actividad.
+
+**Módulos principales:**
+- **CountriesModule**: Gestión de países con caché local y eliminación controlada
 - **TravelPlansModule**: CRUD completo de planes de viaje asociados a países por código alpha-3
 
-**Objetivo:** API REST eficiente para consultar países y gestionar itinerarios, reduciendo latencia mediante caché inteligente (96% de reducción).
+**Objetivo:** API REST eficiente para consultar países, gestionar itinerarios y mantener integridad referencial, con sistema de autenticación por token y registro de actividad.
+
+---
+
+## Parcial (70%) - Extensión de Funcionalidad
+
+### Explicación de la Extensión Realizada
+
+En este parcial se extendió la aplicación del preparcial agregando tres componentes críticos que mejoran la seguridad y observabilidad del sistema. Se implementó un endpoint DELETE para eliminar países de la base de datos local, protegido mediante un guard de autenticación basado en tokens que valida el header `x-api-token`. Este endpoint incluye validaciones de integridad referencial que impiden la eliminación de países que tengan planes de viaje asociados, retornando códigos HTTP apropiados según cada escenario (401 para acceso no autorizado, 404 para países inexistentes, 409 para conflictos de integridad, y 204 para eliminaciones exitosas).
+
+Adicionalmente, se desarrolló un middleware de logging que registra automáticamente todas las peticiones HTTP realizadas a las rutas `/countries` y `/travel-plans`, capturando información relevante como el método HTTP utilizado, la ruta solicitada, el código de estado de la respuesta y el tiempo total de procesamiento en milisegundos. Este middleware permite monitorear la actividad del sistema en tiempo real mediante la consola del servidor, facilitando la depuración y el análisis de rendimiento. La arquitectura modular del preparcial se respetó completamente, manteniendo la separación de responsabilidades entre controladores, servicios, guards y middleware.
+
+---
+
+## Funcionalidades Implementadas en el Parcial
+
+### Parte A: Endpoint DELETE Protegido (40%)
+
+**Ruta:** `DELETE /countries/:alpha3Code`
+
+**Descripción:**  
+Elimina un país de la base de datos local si cumple con todas las validaciones de seguridad e integridad. Requiere autenticación mediante token y verifica que no existan dependencias antes de proceder con la eliminación.
+
+**Validaciones implementadas:**
+
+1. **Autenticación (Guard):**
+   - Verifica la presencia del header `x-api-token`
+   - Valida que el token sea igual a `secret-token-2025`
+   - Retorna **401 Unauthorized** si el token es inválido o está ausente
+
+2. **Existencia del País:**
+   - Busca el país en la base de datos local
+   - Retorna **404 Not Found** si el país no existe
+
+3. **Integridad Referencial:**
+   - Verifica que no existan planes de viaje asociados al país
+   - Retorna **409 Conflict** si hay planes de viaje relacionados
+
+4. **Eliminación Exitosa:**
+   - Elimina el país de la base de datos
+   - Retorna **204 No Content** sin cuerpo en la respuesta
+
+
+**Cómo funciona el Guard:**
+
+El `AuthGuard` implementa la interfaz `CanActivate` de NestJS. Cuando una petición llega al endpoint DELETE, el guard intercepta la solicitud antes de que llegue al controlador, extrae el header `x-api-token`, lo compara con el valor esperado (`secret-token-2025`), y si no coincide o está ausente, lanza una excepción `UnauthorizedException` que NestJS convierte automáticamente en una respuesta HTTP 401. Solo si el token es válido, la ejecución continúa hacia el controlador.
+
+**Cómo validar el endpoint protegido:**
+
+```powershell
+# TEST 1: Sin token - debe retornar 401 Unauthorized
+Invoke-RestMethod -Uri "http://localhost:3000/countries/COL" -Method DELETE
+
+# TEST 2: Con token válido pero país inexistente - debe retornar 404 Not Found
+$headers = @{ "x-api-token" = "secret-token-2025" }
+Invoke-RestMethod -Uri "http://localhost:3000/countries/XYZ" -Method DELETE -Headers $headers
+
+# TEST 3: Con token válido pero país con planes de viaje - debe retornar 409 Conflict
+$headers = @{ "x-api-token" = "secret-token-2025" }
+Invoke-RestMethod -Uri "http://localhost:3000/countries/COL" -Method DELETE -Headers $headers
+
+# TEST 4: Con token válido y país sin planes de viaje - debe retornar 204 No Content
+$headers = @{ "x-api-token" = "secret-token-2025" }
+Invoke-RestMethod -Uri "http://localhost:3000/countries/ESP" -Method DELETE -Headers $headers
+
+# TEST 5: Verificar que el país fue eliminado - debe retornar 404 Not Found
+Invoke-RestMethod -Uri "http://localhost:3000/countries/ESP" -Method GET
+```
+
+---
+
+### Parte B: Middleware de Logging (20%)
+
+**Descripción:**  
+Middleware que intercepta todas las peticiones HTTP dirigidas a las rutas `/countries` y `/travel-plans`, registrando información detallada de cada solicitud en la consola del servidor para facilitar el monitoreo y depuración.
+
+**Rutas monitoreadas:**
+- `/countries` (GET, DELETE)
+- `/travel-plans` (GET, POST, PUT, DELETE)
+
+**Información registrada por cada petición:**
+- **Timestamp:** Fecha y hora ISO 8601 de la petición
+- **Método HTTP:** GET, POST, PUT, DELETE
+- **Ruta solicitada:** URL completa del endpoint
+- **Código de estado:** Status code HTTP de la respuesta (200, 201, 401, 404, 409, etc.)
+- **Tiempo de procesamiento:** Duración en milisegundos desde la recepción hasta el envío de la respuesta
+
+**Formato del log:**
+```
+[2025-11-21T15:35:46.786Z] GET /countries 200 28ms
+[2025-11-21T15:35:47.310Z] GET /countries/COL 200 9ms
+[2025-11-21T15:35:47.858Z] GET /travel-plans 200 5ms
+[2025-11-21T15:36:12.450Z] POST /travel-plans 201 42ms
+[2025-11-21T15:36:25.123Z] DELETE /countries/ESP 401 3ms
+```
+
+**Cómo funciona el middleware:**
+
+El `LoggingMiddleware` implementa la interfaz `NestMiddleware` de NestJS. Cuando una petición entra al sistema, el middleware captura el timestamp de inicio, el método HTTP y la URL. Luego, se suscribe al evento `finish` de la respuesta para capturar el código de estado y calcular el tiempo transcurrido. Finalmente, imprime toda la información en la consola del servidor usando `console.log()`. Este patrón no bloquea la ejecución y permite registrar incluso las respuestas con error.
+
+**Cómo validar el middleware:**
+
+1. **Iniciar el servidor en modo desarrollo:**
+```bash
+npm run start:dev
+```
+
+2. **Ejecutar peticiones de prueba:**
+```powershell
+# Prueba 1: GET a países
+Invoke-RestMethod -Uri "http://localhost:3000/countries" -Method GET
+
+# Prueba 2: GET a país específico
+Invoke-RestMethod -Uri "http://localhost:3000/countries/COL" -Method GET
+
+# Prueba 3: GET a planes de viaje
+Invoke-RestMethod -Uri "http://localhost:3000/travel-plans" -Method GET
+
+# Prueba 4: POST a planes de viaje
+$body = @{
+    countryCode = "ESP"
+    title = "Viaje de prueba"
+    startDate = "2026-07-01"
+    endDate = "2026-07-10"
+    notes = "Testing middleware"
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:3000/travel-plans" -Method POST -Body $body -ContentType "application/json"
+
+# Prueba 5: DELETE sin token (debe generar 401)
+Invoke-RestMethod -Uri "http://localhost:3000/countries/ESP" -Method DELETE
+```
+
+3. **Verificar los logs:**
+Revisar la consola del servidor donde ejecutaste `npm run start:dev`. Deberías ver una línea de log por cada petición realizada, mostrando el método, ruta, código de estado y tiempo de procesamiento.
+
+**Ejemplo de salida esperada en consola:**
+```
+[2025-11-21T16:45:12.456Z] GET /countries 200 32ms
+[2025-11-21T16:45:15.789Z] GET /countries/COL 200 8ms
+[2025-11-21T16:45:18.234Z] GET /travel-plans 200 6ms
+[2025-11-21T16:45:22.567Z] POST /travel-plans 201 45ms
+[2025-11-21T16:45:28.901Z] DELETE /countries/ESP 401 4ms
+```
 
 ---
 

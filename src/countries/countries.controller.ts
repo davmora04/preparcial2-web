@@ -19,7 +19,7 @@ export class CountriesController {
 
   @Delete(':code')
   @UseGuards(AuthGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(204)
   async remove(@Param('code') code: string): Promise<void> {
     await this.countriesService.remove(code);
   }
