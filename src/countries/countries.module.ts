@@ -6,9 +6,10 @@ import { Country } from './countries.entity';
 import { CountriesService } from './countries.service';
 import { CountriesController } from './countries.controller';
 import { RestCountriesProvider } from './restcountries.provider';
+import { TravelPlan } from '../travel-plans/travel-plan.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Country]), HttpModule],
+  imports: [TypeOrmModule.forFeature([Country, TravelPlan]), HttpModule],
   providers: [CountriesService, RestCountriesProvider],
   controllers: [CountriesController],
   exports: [CountriesService],
