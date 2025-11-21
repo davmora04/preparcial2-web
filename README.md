@@ -1,15 +1,14 @@
 # API REST - Planificación de Viajes
 
-**Estudiante:** David Mora  
+**Nombre:** David Mora Ramirez
 **Materia:** Desarrollo Web  
-**Proyecto:** Preparcial (30%) + Parcial (70%)  
-**Fecha:** Noviembre 2025
+**Fecha:** Noviembre 21 de 2025
 
 ---
 
 ## Descripción General del Proyecto
 
-Sistema modular NestJS para gestión de países y planes de viaje, con integración a RestCountries API y sistema de caché local SQLite. El proyecto se desarrolló en dos fases: Preparcial (30%) implementando funcionalidad básica de consulta y CRUD, y Parcial (70%) extendiendo con eliminación protegida y logging de actividad.
+Sistema modular NestJS para gestión de países y planes de viaje, con integración a RestCountries API y sistema de caché local SQLite. El proyecto se desarrolló en dos fases: Preparcial implementando funcionalidad básica de consulta y CRUD, y Parcial extendiendo con eliminación protegida y logging de actividad.
 
 **Módulos principales:**
 - **CountriesModule**: Gestión de países con caché local y eliminación controlada
@@ -19,7 +18,7 @@ Sistema modular NestJS para gestión de países y planes de viaje, con integraci
 
 ---
 
-## Parcial (70%) - Extensión de Funcionalidad
+## Parcial- Extensión de Funcionalidad
 
 ### Explicación de la Extensión Realizada
 
@@ -31,7 +30,7 @@ Adicionalmente, se desarrolló un middleware de logging que registra automática
 
 ## Funcionalidades Implementadas en el Parcial
 
-### Parte A: Endpoint DELETE Protegido (40%)
+### Parte A: Endpoint DELETE Protegidoo
 
 **Ruta:** `DELETE /countries/:alpha3Code`
 
@@ -86,7 +85,7 @@ Invoke-RestMethod -Uri "http://localhost:3000/countries/ESP" -Method GET
 
 ---
 
-### Parte B: Middleware de Logging (20%)
+### Parte B: Middleware de Logging
 
 **Descripción:**  
 Middleware que intercepta todas las peticiones HTTP dirigidas a las rutas `/countries` y `/travel-plans`, registrando información detallada de cada solicitud en la consola del servidor para facilitar el monitoreo y depuración.
@@ -150,13 +149,21 @@ Invoke-RestMethod -Uri "http://localhost:3000/countries/ESP" -Method DELETE
 3. **Verificar los logs:**
 Revisar la consola del servidor donde ejecutaste `npm run start:dev`. Deberías ver una línea de log por cada petición realizada, mostrando el método, ruta, código de estado y tiempo de procesamiento.
 
-**Ejemplo de salida esperada en consola:**
+**Salida esperada en consola:**
 ```
-[2025-11-21T16:45:12.456Z] GET /countries 200 32ms
-[2025-11-21T16:45:15.789Z] GET /countries/COL 200 8ms
-[2025-11-21T16:45:18.234Z] GET /travel-plans 200 6ms
-[2025-11-21T16:45:22.567Z] POST /travel-plans 201 45ms
-[2025-11-21T16:45:28.901Z] DELETE /countries/ESP 401 4ms
+[2025-11-21T15:35:46.786Z] GET /countries 200 28ms
+[2025-11-21T15:35:47.310Z] GET /countries/COL 200 9ms
+[2025-11-21T15:35:47.858Z] GET /travel-plans 200 5ms
+[2025-11-21T15:36:09.719Z] POST /travel-plans 404 21297ms
+[2025-11-21T15:36:10.286Z] DELETE /countries/ESP 401 4ms
+[2025-11-21T15:40:23.524Z] GET /countries 304 8ms
+[2025-11-21T15:40:25.594Z] GET /travel-plans 304 6ms
+[2025-11-21T15:42:42.456Z] GET /countries 304 38ms
+[2025-11-21T15:48:17.390Z] GET /countries 200 9ms
+[2025-11-21T15:48:18.223Z] GET /countries/COL 200 9ms
+[2025-11-21T15:48:19.073Z] GET /travel-plans 200 5ms
+[2025-11-21T15:48:41.073Z] POST /travel-plans 404 21165ms
+[2025-11-21T15:48:41.966Z] DELETE /countries/ESP 401 3ms
 ```
 
 ---
@@ -359,8 +366,8 @@ GET https://restcountries.com/v2/alpha/{code}?fields=alpha3Code,name,region,subr
 
 **1. Consultar país NO cacheado:**
 - Primera consulta `GET /countries/JPN` → ~800ms (API externa + guardado)
-- Segunda consulta → ~30ms (caché local)
-- **Mejora: 96% reducción latencia**
+- Segunda consulta → 30ms (caché local)
+
 
 **2. Crear plan con país cacheado:**
 - Sistema verifica país en caché (sin consulta API)
@@ -388,13 +395,12 @@ GET https://restcountries.com/v2/alpha/{code}?fields=alpha3Code,name,region,subr
 |---------|-----------|
 | Países en caché | 7 (COL, FRA, ESP, KEN, USA, JPN, NOR) |
 | Planes creados | 2 (Japón, Noruega) |
-| Latencia API externa | ~800ms |
-| Latencia caché local | ~30ms |
-| Mejora rendimiento | 96% |
+| Latencia API externa | 800ms |
+| Latencia caché local | 30ms |
+
 
 **Conclusiones:**
 
-✅ Sistema de caché operativo (96% reducción latencia)  
 ✅ Integración RestCountries funcional  
 ✅ CRUD completo para TravelPlans  
 ✅ Validaciones implementadas (fechas, países, DTOs)  
@@ -412,5 +418,3 @@ GET https://restcountries.com/v2/alpha/{code}?fields=alpha3Code,name,region,subr
 - **TypeScript** v5+
 
 ---
-
-**Preparcial 30% - Desarrollo Web - 2025**
